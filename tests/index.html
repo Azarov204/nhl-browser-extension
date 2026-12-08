@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>Running tests…</title>
+  <link rel="stylesheet" href="../popup/popup.css">
+  <style>
+    html, body { background: #fff; color: #202124; }
+    body { width: auto; max-height: none; display: block; padding: 20px; font-size: 14px; }
+    /* The extension's own page parts, kept out of sight while the tests use them. */
+    #app { position: absolute; left: -9999px; top: 0; width: 400px; }
+    #summary { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    #summary.pass { color: #137333; }
+    #summary.fail { color: #c5221f; }
+    h2 { font-size: 14px; margin: 16px 0 4px; }
+    ul.results { list-style: none; margin: 0; padding: 0; }
+    ul.results li { padding: 2px 0; }
+    li.failed { color: #c5221f; font-weight: 600; }
+    li.failed pre { margin: 2px 0 8px 18px; font-weight: 400; white-space: pre-wrap; }
+    li.passed::before { content: "✓ "; color: #137333; }
+    li.failed::before { content: "✗ "; }
+  </style>
+  <script src="fixtures.js"></script>
+  <script src="stub-fetch.js"></script>
+  <script src="../popup/settings.js"></script>
+</head>
+<body>
+  <div id="summary">Running tests…</div>
+  <div id="results"></div>
+
+  <!-- The element ids the extension's scripts expect, matching popup/popup.html. -->
+  <div id="app">
+    <div id="mainView" class="view">
+      <button id="openSettings"></button>
+      <button id="tabScores"></button>
+      <button id="tabStandings"></button>
+      <div id="permission" class="hidden"><button id="grantBtn"></button></div>
+      <div id="scoresPane" class="pane">
+        <button id="prevDay"></button>
+        <div id="dateLabel"></div>
+        <button id="nextDay"></button>
+        <main id="games" class="games"></main>
+        <span id="updated"></span>
+        <button id="todayBtn" class="hidden"></button>
+      </div>
+      <div id="standingsPane" class="pane hidden">
+        <div id="seasonPicker" class="season-picker hidden">
+          <button id="seasonButton" class="season-select" aria-expanded="false"></button>
+          <ul id="seasonList" class="season-list hidden" tabindex="-1"></ul>
+        </div>
+        <div id="standingsViews" class="segmented"></div>
+        <main id="standingsBody" class="standings"></main>
+        <span id="standingsUpdated"></span>
+      </div>
+    </div>
+    <div id="settingsView" class="view hidden">
+      <button id="closeSettings"></button>
+      <main id="settingsBody" class="settings"></main>
+    </div>
+  </div>
+
+  <script src="../popup/api.js"></script>
+  <script src="../popup/teams.js"></script>
+  <script src="../popup/popup.js"></script>
+  <script src="../popup/standings.js"></script>
+  <script src="../popup/settings-view.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>

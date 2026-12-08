@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <title>NHL Scores Tonight</title>
+  <link rel="stylesheet" href="popup.css">
+  <!-- Loaded in <head> on purpose: applies the saved theme before first paint. -->
+  <script src="settings.js"></script>
+</head>
+<body>
+  <div id="mainView" class="view">
+    <header class="topbar">
+      <span class="topbar-side"></span>
+      <nav class="tabs" aria-label="Sections">
+        <button id="tabScores" class="tab active" aria-pressed="true">Scores</button>
+        <button id="tabStandings" class="tab" aria-pressed="false">Standings</button>
+      </nav>
+      <button id="openSettings" class="icon-btn topbar-side" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.68 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.08.63-.08.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.38.3.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+      </button>
+    </header>
+
+    <div id="permission" class="notice hidden">
+      <p>This extension needs permission to read scores from api-web.nhle.com.</p>
+      <button id="grantBtn" class="primary-btn">Allow access</button>
+    </div>
+
+    <div id="scoresPane" class="pane">
+      <div class="date-nav subbar">
+        <button id="prevDay" class="nav-btn" title="Previous day" aria-label="Previous day">&#8249;</button>
+        <div id="dateLabel" class="date-label">Today</div>
+        <button id="nextDay" class="nav-btn" title="Next day" aria-label="Next day">&#8250;</button>
+      </div>
+
+      <main id="games" class="games" aria-live="polite">
+        <div class="notice">Loading games…</div>
+      </main>
+
+      <footer class="footer">
+        <span id="updated"></span>
+        <button id="todayBtn" class="link-btn hidden">Back to today</button>
+      </footer>
+    </div>
+
+    <div id="standingsPane" class="pane hidden">
+      <div class="subbar standings-controls">
+        <div id="seasonPicker" class="season-picker hidden">
+          <button id="seasonButton" type="button" class="season-select" title="Season" aria-label="Season" aria-haspopup="listbox" aria-expanded="false" aria-controls="seasonList"></button>
+          <ul id="seasonList" class="season-list hidden" role="listbox" tabindex="-1" aria-label="Season"></ul>
+        </div>
+        <div id="standingsViews" class="segmented" role="radiogroup" aria-label="Standings view"></div>
+      </div>
+      <main id="standingsBody" class="standings"></main>
+      <footer class="footer">
+        <span id="standingsUpdated"></span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="settingsView" class="view hidden">
+    <header class="topbar">
+      <button id="closeSettings" class="icon-btn topbar-side" title="Back" aria-label="Back">&#8249;</button>
+      <div class="date-wrap"><div class="title">Settings</div></div>
+      <span class="topbar-side"></span>
+    </header>
+    <main id="settingsBody" class="settings"></main>
+  </div>
+
+  <script src="api.js"></script>
+  <script src="teams.js"></script>
+  <script src="popup.js"></script>
+  <script src="standings.js"></script>
+  <script src="settings-view.js"></script>
+</body>
+</html>
