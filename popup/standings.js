@@ -25,6 +25,7 @@ const MODERN_FORMAT = {
 };
 
 const STANDINGS_MAX_AGE_MS = 300_000;
+const STREAK_MAX_WEEKS = 12;   // how far back to look for the start of a losing streak
 
 const standingsState = {
   seasons: null,        // newest first, from /standings-season
@@ -66,6 +67,53 @@ function effectiveView(info) {
   return STANDINGS_VIEWS.slice(start).find((v) => viewAvailable(v, info))[0];
 }
 
+/** W5, L2, or T3 in seasons with ties. Overtime and shootout losses count as L. */
+function streakText(team) {
+  if (!team.streakCode || !team.streakCount) return "–";
+  if (!isLosing(team)) return `${team.streakCode}${team.streakCount}`;
+  return `L${Math.max(team.losingRun || 0, team.streakCount)}`;
+}
+
+const isLosing = (team) => team.streakCode === "L" || team.streakCode === "OT";
+
+/**
+ * The API ends a streak when a loss changes type, so a regulation loss after two
+ * overtime losses reads L1. This counts back through finished regular-season games
+ * to set each losing team's `losingRun`, one week of the schedule per request. If a
+ * request fails, teams keep what's been counted so far, or the API's own count.
+ */
+async function addLosingRuns(teams, endDate) {
+  const counting = new Map(teams.filter(isLosing).map((team) => {
+    team.losingRun = 0;
+    return [team.teamAbbrev?.default, team];
+  }));
+
+  const countGame = (team, opponent) => {
+    const counted = counting.get(team.abbrev);
+    if (!counted) return;
+    if (team.score < opponent.score) counted.losingRun++;
+    if (team.score >= opponent.score || counted.losingRun >= counted.gamesPlayed) counting.delete(team.abbrev);
+  };
+
+  try {
+    let start = shiftDate(endDate, -6);
+    for (let week = 0; week < STREAK_MAX_WEEKS && counting.size; week++) {
+      const data = await NhlApi.schedule(start);
+      const games = (data.gameWeek || []).flatMap((day) => day.games || [])
+        .filter((g) => g.gameType === 2 && FINAL_STATES.has(g.gameState))
+        .sort((a, b) => b.startTimeUTC.localeCompare(a.startTimeUTC));
+      for (const g of games) {
+        countGame(g.homeTeam, g.awayTeam);
+        countGame(g.awayTeam, g.homeTeam);
+      }
+      start = shiftDate(start, -7);
+    }
+  } catch {
+    // streakText falls back to the API's own count.
+  }
+}
+
+// Each column: API field, heading, hover text, and optionally how to work out the value.
 function standingsColumns(info) {
   return [
     ["gamesPlayed", "GP", "Games played"],
@@ -74,6 +122,7 @@ function standingsColumns(info) {
     info.tiesInUse ? ["ties", "T", "Ties"] : null,
     info.pointForOTlossInUse ? ["otLosses", "OTL", "Overtime and shootout losses"] : null,
     ["points", "PTS", "Points"],
+    ["streak", "STRK", "Streak: W won, L lost (including overtime and shootouts), T tied", streakText],
   ].filter(Boolean);
 }
 
@@ -109,7 +158,8 @@ function standingsRow(team, rank, columns) {
         ? el("span", { class: "fav-star", title: "Favourite team" }, "★") : null,
       clinch ? el("span", { class: "tag", title: CLINCH_LABELS[clinch] || "Playoff status" }, clinch) : null,
     )),
-    columns.map(([key]) => el("td", { class: key === "points" ? "st-pts" : null }, team[key] ?? 0)),
+    columns.map(([key, , , value]) => el("td", { class: key === "points" ? "st-pts" : null },
+      value ? value(team) : team[key] ?? 0)),
   );
 }
 
@@ -129,12 +179,14 @@ function standingsTable(title, rows, info, { cutAfter = null } = {}) {
     body.push(standingsRow(team, rank, columns));
   });
 
-  return el("table", { class: `st-table${columns.length > 5 ? " st-many" : ""}` },
+  return el("table", { class: `st-table${columns.length > 6 ? " st-many" : ""}` },
     el("colgroup", {},
       el("col", { class: "st-col-rank" }),
       el("col", { class: "st-col-logo" }),
       el("col", {}),
-      columns.map(([key]) => el("col", { class: key === "points" ? "st-col-pts" : "st-col-stat" })),
+      columns.map(([key]) => el("col", {
+        class: key === "points" ? "st-col-pts" : key === "streak" ? "st-col-streak" : "st-col-stat",
+      })),
     ),
     el("thead", {}, el("tr", {},
       el("th", { scope: "col", colspan: 3, class: "st-title" }, title),
@@ -277,8 +329,13 @@ async function loadStandings() {
 
   entry.loading = true;
   try {
-    const data = await NhlApi.standings(current ? null : seasonInfo().standingsEnd);
-    entry.teams = data.standings || [];
+    const info = seasonInfo();
+    const data = await NhlApi.standings(current ? null : info.standingsEnd);
+    const teams = data.standings || [];
+    // Count back from the season's last day, or from today if it's still going.
+    const today = state.nhlToday || new Date().toISOString().slice(0, 10);
+    await addLosingRuns(teams, info.standingsEnd && info.standingsEnd < today ? info.standingsEnd : today);
+    entry.teams = teams;
     entry.fetchedAt = Date.now();
     entry.finals = finals;
     entry.error = null;

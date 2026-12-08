@@ -32,6 +32,11 @@ const NhlApi = {
     return nhlGet("/standings-season");
   },
 
+  /** Every game in the week starting on a date ("YYYY-MM-DD"), in any season. */
+  schedule(date) {
+    return nhlGet(`/schedule/${date}`);
+  },
+
   /** Per-player box score; used for goaltender lines. */
   boxscore(gameId) {
     return nhlGet(`/gamecenter/${gameId}/boxscore`);

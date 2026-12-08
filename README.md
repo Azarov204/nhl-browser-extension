@@ -1,4 +1,4 @@
-# NHL Scores Tonight
+# PuckPulse
 
 A browser extension for following the NHL from your toolbar: live scores, box scores and league standings in a small popup. It works in Firefox and Chrome, is free and open source, needs no account or API key, and collects no data.
 
@@ -23,6 +23,7 @@ A browser extension for following the NHL from your toolbar: live scores, box sc
 ### Standings
 
 - **Wildcard, Division, Conference and League** views
+- Each team's current streak, such as W5 or L2. Losing streaks include overtime and shootout losses, so they can be longer than the ones on NHL.com
 - A line in the Wildcard view marks the two teams holding the wildcard spots
 - A season dropdown going back to 1917-18. Past seasons use that era's team names, logos, divisions and ties, and views a season didn't have are greyed out
 
@@ -56,7 +57,7 @@ Not published yet. For now, install it from source using the steps below.
 Download or clone this repository. There's nothing to build or install first.
 
 ```
-git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
+git clone https://github.com/Azarov204/nhl-browser-extension.git
 ```
 
 **Firefox**
@@ -142,9 +143,9 @@ Edit `standingsColumns` in `popup/standings.js`. Each entry is the API field, th
 ["goalDifferential", "DIFF", "Goal differential"],
 ```
 
-Fields that fit well: `goalFor`, `goalAgainst`, `goalDifferential`, `regulationWins`, `regulationPlusOtWins`, `streakCount`. Values appear exactly as the API sends them, so `pointPctg`, for example, shows as `0.75`.
+Fields that fit well: `goalFor`, `goalAgainst`, `goalDifferential`, `regulationWins`, `regulationPlusOtWins`. Values appear exactly as the API sends them, so `pointPctg`, for example, shows as `0.75`.
 
-There's room for about one extra column before long team names start to shorten. To make more room, widen the popup.
+Long team names shorten as columns are added. To make more room, widen the popup or remove a column.
 
 ### Change the size
 
@@ -228,6 +229,7 @@ All data comes from the NHL's public web API at `api-web.nhle.com`, which needs 
 | Goalie lines | `/v1/gamecenter/{id}/boxscore` |
 | Standings and records | `/v1/standings/now`, `/v1/standings/{date}` |
 | List of seasons | `/v1/standings-season` |
+| Length of losing streaks | `/v1/schedule/{date}` |
 
 ## Privacy
 

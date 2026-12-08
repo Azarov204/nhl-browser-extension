@@ -2,7 +2,7 @@
 
 **Effective date: December 7, 2026**
 
-This policy covers the NHL Scores Tonight browser extension.
+This policy covers the PuckPulse browser extension.
 
 ## The short version
 
@@ -52,4 +52,4 @@ Any changes will be posted here with a new effective date.
 
 ## Contact
 
-Questions? Open an issue at https://github.com/YOUR-USERNAME/YOUR-REPO/issues
+Questions? Open an issue at https://github.com/Azarov204/nhl-browser-extension/issues

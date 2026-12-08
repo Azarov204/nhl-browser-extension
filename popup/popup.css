@@ -288,11 +288,13 @@ body {
 .st-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .st-col-rank { width: 22px; }
 .st-col-logo { width: 26px; }
-.st-col-stat { width: 29px; }
-.st-col-pts { width: 34px; }
+.st-col-stat { width: 26px; }
+.st-col-pts { width: 30px; }
+.st-col-streak { width: 33px; }
 /* 1999-00 to 2003-04 had both ties and overtime losses: one extra column to fit. */
 .st-many .st-col-stat { width: 25px; }
 .st-many .st-col-pts { width: 29px; }
+.st-many .st-col-streak { width: 32px; }
 .st-table.st-many td, .st-table.st-many thead th:not(.st-title) { padding-left: 0; padding-right: 0; }
 .st-table thead th { padding: 3px 2px; font-size: 11px; font-weight: 500; color: var(--muted); text-align: center; border-bottom: 1px solid var(--border); vertical-align: bottom; }
 .st-table thead .st-title { text-align: left; }

@@ -547,13 +547,13 @@ test(COLOURS, "an unknown team falls back instead of failing", () => {
 // ---------- standings: each format ----------
 const STANDINGS = "Standings";
 const ERAS = [
-  { id: 19171918, views: ["league"], columns: ["GP", "W", "L", "T", "PTS"] },
-  { id: 19261927, views: ["division", "league"], columns: ["GP", "W", "L", "T", "PTS"] },
-  { id: 19751976, views: ["division", "conference", "league"], columns: ["GP", "W", "L", "T", "PTS"] },
-  { id: 20012002, views: ["division", "conference", "league"], columns: ["GP", "W", "L", "T", "OTL", "PTS"] },
-  { id: 20122013, views: ["division", "conference", "league"], columns: ["GP", "W", "L", "OTL", "PTS"] },
-  { id: 20202021, views: ["division", "league"], columns: ["GP", "W", "L", "OTL", "PTS"] },
-  { id: 20242025, views: ["wildcard", "division", "conference", "league"], columns: ["GP", "W", "L", "OTL", "PTS"] },
+  { id: 19171918, views: ["league"], columns: ["GP", "W", "L", "T", "PTS", "STRK"] },
+  { id: 19261927, views: ["division", "league"], columns: ["GP", "W", "L", "T", "PTS", "STRK"] },
+  { id: 19751976, views: ["division", "conference", "league"], columns: ["GP", "W", "L", "T", "PTS", "STRK"] },
+  { id: 20012002, views: ["division", "conference", "league"], columns: ["GP", "W", "L", "T", "OTL", "PTS", "STRK"] },
+  { id: 20122013, views: ["division", "conference", "league"], columns: ["GP", "W", "L", "OTL", "PTS", "STRK"] },
+  { id: 20202021, views: ["division", "league"], columns: ["GP", "W", "L", "OTL", "PTS", "STRK"] },
+  { id: 20242025, views: ["wildcard", "division", "conference", "league"], columns: ["GP", "W", "L", "OTL", "PTS", "STRK"] },
 ];
 for (const era of ERAS) {
   const label = seasonLabel(era.id);
@@ -564,6 +564,22 @@ for (const era of ERAS) {
   test(STANDINGS, `${label}: shows the right columns`, async () => {
     await showSeason(era.id);
     eq(cells(standingsTables()[0].tHead.rows[0], "th").slice(1), era.columns);
+  });
+  test(STANDINGS, `${label}: the last column is each team's streak, and nothing is cut off`, async () => {
+    await showSeason(era.id);
+    await Settings.save({ standingsView: "league" });
+    const { teams } = seasonFixture(era.id);
+    const rows = tableRows(standingsTables()[0]);
+    eq(rows.length, teams.length);
+    for (const row of rows) {
+      const team = teams.find((t) => t.teamName.default === text(row.querySelector(".team-name-text")));
+      const code = team.streakCode === "OT" ? "L" : team.streakCode;   // no saved schedule here, so the API's count
+      eq(text(row.cells[row.cells.length - 1]), `${code}${team.streakCount}`, team.teamName.default);
+    }
+    const stats = standingsTables()[0].querySelectorAll("thead th:not(.st-title), tbody td:not(.st-logo)");
+    for (const cell of stats) {
+      ok(cell.scrollWidth <= cell.clientWidth, `"${text(cell)}" doesn't fit its column`);
+    }
   });
   test(STANDINGS, `${label}: every view lists each team exactly once`, async () => {
     await showSeason(era.id);
@@ -645,7 +661,89 @@ test(STANDINGS, "real historical numbers come through, including ties", async ()
   await Settings.save({ standingsView: "league" });
   const row = [...document.querySelectorAll("#standingsBody tbody tr")]
     .find((r) => text(r.querySelector(".st-team")).startsWith("Montréal"));
-  eq(cells(row).slice(2), ["80", "58", "11", "11", "127"]);
+  eq(cells(row).slice(2, 7), ["80", "58", "11", "11", "127"]);
+});
+test(STANDINGS, "streaks read as a letter and a count, with overtime losses as L", () => {
+  eq(streakText({ streakCode: "W", streakCount: 5 }), "W5");
+  eq(streakText({ streakCode: "L", streakCount: 5 }), "L5");
+  eq(streakText({ streakCode: "OT", streakCount: 2 }), "L2");
+  eq(streakText({ streakCode: "T", streakCount: 3 }), "T3");
+});
+
+// A week of made-up results for team AAA against BBB, oldest first.
+function scheduleWeek(results, over = {}) {
+  const games = results.map((r, i) => ({
+    gameType: 2, gameState: "OFF", startTimeUTC: `2026-12-0${i + 1}T01:00:00Z`,
+    homeTeam: { abbrev: "AAA", score: r[0] }, awayTeam: { abbrev: "BBB", score: r[1] }, ...over,
+  }));
+  return { gameWeek: [{ games }] };
+}
+const losingTeam = (over = {}) => ({ teamAbbrev: { default: "AAA" }, streakCode: "OT", streakCount: 1, gamesPlayed: 20, ...over });
+async function withSchedule(weeks, fn) {
+  const paths = Object.keys(weeks).map((date) => `schedule/${date}`);
+  Object.entries(weeks).forEach(([date, week]) => { FIX[`schedule/${date}`] = week; });
+  try { await fn(); } finally { paths.forEach((p) => delete FIX[p]); }
+}
+test(STANDINGS, "a losing streak joins regulation and overtime losses", async () => {
+  const team = losingTeam();
+  await withSchedule({ "2026-12-01": scheduleWeek([[5, 1], [1, 2], [2, 3], [3, 4]]) }, () => addLosingRuns([team], "2026-12-07"));
+  eq(streakText(team), "L3");
+});
+test(STANDINGS, "a losing streak can run back over several weeks", async () => {
+  const team = losingTeam();
+  await withSchedule({
+    "2026-12-01": scheduleWeek([[1, 2], [1, 2]]),
+    "2026-11-24": scheduleWeek([[1, 2]]),
+    "2026-11-17": scheduleWeek([[4, 0], [1, 2]]),
+  }, () => addLosingRuns([team], "2026-12-07"));
+  eq(streakText(team), "L4");
+  eq(fetchLog.filter((p) => p.startsWith("schedule/")).length, 3, "stops once the streak's start is found");
+});
+test(STANDINGS, "a tie ends a losing streak", async () => {
+  const team = losingTeam();
+  await withSchedule({ "2026-12-01": scheduleWeek([[1, 2], [2, 2], [1, 2]]) }, () => addLosingRuns([team], "2026-12-07"));
+  eq(streakText(team), "L1");
+});
+test(STANDINGS, "a losing streak ignores games that aren't finished regular-season games", async () => {
+  const team = losingTeam();
+  const week = scheduleWeek([[5, 1], [1, 2]]);
+  week.gameWeek[0].games.push(
+    { ...week.gameWeek[0].games[0], gameType: 3, startTimeUTC: "2026-12-05T01:00:00Z" },
+    { ...week.gameWeek[0].games[0], gameState: "LIVE", startTimeUTC: "2026-12-06T01:00:00Z" },
+  );
+  await withSchedule({ "2026-12-01": week }, () => addLosingRuns([team], "2026-12-07"));
+  eq(streakText(team), "L1");
+});
+test(STANDINGS, "a team that's lost every game stops looking at the start of its season", async () => {
+  const team = losingTeam({ gamesPlayed: 2 });
+  await withSchedule({
+    "2026-12-01": scheduleWeek([[1, 2], [1, 2]]),
+    "2026-11-24": scheduleWeek([[1, 2]]),
+  }, () => addLosingRuns([team], "2026-12-07"));
+  eq(streakText(team), "L2");
+  eq(fetchLog.filter((p) => p.startsWith("schedule/")).length, 1);
+});
+test(STANDINGS, "winning teams need no schedule requests", async () => {
+  await addLosingRuns([losingTeam({ streakCode: "W" }), losingTeam({ streakCode: "T" })], "2026-12-07");
+  eq(fetchLog.filter((p) => p.startsWith("schedule/")).length, 0);
+});
+test(STANDINGS, "if the schedule fails, the streak uses the API's count", async () => {
+  const team = losingTeam({ streakCount: 2 });
+  await addLosingRuns([team], "2026-12-07");
+  eq(streakText(team), "L2");
+});
+test(STANDINGS, "past seasons count back from their last day, current ones from today", async () => {
+  await showSeason(20242025);
+  ok(fetchLog.includes("schedule/2025-04-11"), "past season");
+  await resetAll();
+  await loadSeasons();
+  showTab("standings");
+  await waitFor(() => seasonEntry().teams, "current season");
+  ok(fetchLog.includes("schedule/2026-11-26"), "current season");
+});
+test(STANDINGS, "a team with no streak yet shows a dash", () => {
+  eq(streakText({}), "–");
+  eq(streakText({ streakCode: "W", streakCount: 0 }), "–");
 });
 test(STANDINGS, "past seasons keep the team name they had then", async () => {
   await showSeason(20242025);

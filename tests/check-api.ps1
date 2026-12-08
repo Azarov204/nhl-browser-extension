@@ -197,6 +197,27 @@ if ($standings) {
     }
 }
 
+# Teams have no streak until they've played, so this uses a date well into a season.
+$pastStandings = Get-Json "standings/$SampleDate"
+if ($pastStandings) {
+    $team = @($pastStandings.standings) | Select-Object -First 1
+    if ($team) {
+        Assert-Fields '/standings/{date} team' $team @('streakCode', 'streakCount')
+    } else {
+        Add-Problem "/standings/$SampleDate has no teams"
+    }
+}
+
+$schedule = Get-Json "schedule/$SampleDate"
+if ($schedule) {
+    $scheduled = @($schedule.gameWeek | ForEach-Object { $_.games }) | Select-Object -First 1
+    if ($scheduled) {
+        Assert-Fields '/schedule/{date} game' $scheduled @('gameType', 'gameState', 'startTimeUTC', 'awayTeam.abbrev', 'awayTeam.score', 'homeTeam.abbrev', 'homeTeam.score')
+    } else {
+        Add-Problem "/schedule/$SampleDate has no games"
+    }
+}
+
 $seasons = Get-Json 'standings-season'
 if ($seasons) {
     $list = @($seasons.seasons)
