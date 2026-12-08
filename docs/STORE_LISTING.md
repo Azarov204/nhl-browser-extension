@@ -12,7 +12,7 @@ Everything needed to submit this extension: a checklist, then text to paste into
 - [ ] **Fill in the placeholders:**
   - `YOUR-USERNAME/YOUR-REPO` in `README.md` and `PRIVACY.md`
   - `YOUR NAME` in `LICENSE`
-- [ ] **Publish the privacy policy.** Once the repository is on GitHub, use this link: `https://github.com/Azarov204/nhl-browser-extension/blob/master/PRIVACY.md`
+- [ ] **Publish the privacy policy.** Once the repository is on GitHub, use this link: `https://github.com/YOUR-USERNAME/YOUR-REPO/blob/master/PRIVACY.md`
 - [ ] **Test in the real browser.** Load it in each browser you're submitting to, and go through scores, an expanded game, every standings view, the season dropdown and each setting.
 - [ ] **Take the screenshots.** See [Screenshots](#screenshots) below.
 
