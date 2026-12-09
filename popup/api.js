@@ -12,9 +12,9 @@ async function nhlGet(path) {
 }
 
 const NhlApi = {
-  /** Scoreboard for a date ("YYYY-MM-DD"), or NHL's current day when omitted. */
+  /** Scoreboard for a date ("YYYY-MM-DD"). */
   scores(date) {
-    return nhlGet(date ? `/score/${date}` : "/score/now");
+    return nhlGet(`/score/${date}`);
   },
 
   /** Line score, shots by period and team stats (sog, hits, PIM, PP, faceoffs…). */

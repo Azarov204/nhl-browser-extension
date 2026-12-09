@@ -88,7 +88,7 @@ function Assert-Fields([string]$Where, $Object, [string[]]$Fields) {
 # ---------- scores ----------
 $score = Get-Json "score/$SampleDate"
 if ($score) {
-    Assert-Fields "/score/{date}" $score @('currentDate', 'games')
+    Assert-Fields "/score/{date}" $score @('games')
     $game = @($score.games) | Where-Object { $_.id -eq $SampleGame } | Select-Object -First 1
     if (-not $game) {
         Add-Problem "/score/$SampleDate no longer lists sample game $SampleGame"
@@ -112,18 +112,18 @@ if ($score) {
     }
 }
 
-$now = Get-Json 'score/now'
+$now = Get-Json "score/$((Get-Date).ToString('yyyy-MM-dd'))"
 if ($now) {
-    Assert-Fields "/score/now" $now @('currentDate', 'games')
+    Assert-Fields "/score/{today}" $now @('games')
     $live = @($now.games) | Where-Object { $_.gameState -in 'LIVE', 'CRIT' } | Select-Object -First 1
     if ($live) {
-        Assert-Fields "/score/now live game" $live @('clock.timeRemaining', 'clock.secondsRemaining', 'clock.inIntermission', 'periodDescriptor.number')
+        Assert-Fields "/score/{today} live game" $live @('clock.timeRemaining', 'clock.secondsRemaining', 'clock.inIntermission', 'periodDescriptor.number')
     } else {
         Add-Note 'No game is live right now, so the live clock fields were not checked.'
     }
     $states = 'FUT', 'PRE', 'LIVE', 'CRIT', 'FINAL', 'OFF'
     foreach ($g in @($now.games)) {
-        if ($g.gameState -notin $states) { Add-Problem "/score/now has an unknown game state: $($g.gameState)" }
+        if ($g.gameState -notin $states) { Add-Problem "/score/{today} has an unknown game state: $($g.gameState)" }
     }
 }
 

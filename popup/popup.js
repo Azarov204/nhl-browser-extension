@@ -21,13 +21,14 @@ const STAT_ROWS = [
 ];
 
 const state = {
-  nhlToday: null,        // "YYYY-MM-DD" as NHL defines today
+  today: null,           // "YYYY-MM-DD" on the user's clock
   date: null,            // date being viewed
   games: [],
   expandedId: null,      // only one game open at a time
   details: new Map(),    // game id -> { data, error, loading }
   records: new Map(),    // viewed date -> { abbrev: "W-L-OT" } entering that day's games
   timer: null,
+  midnightTimer: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -76,17 +77,30 @@ function parseDate(s) {
   return new Date(y, m - 1, d);
 }
 
-function shiftDate(s, days) {
-  const d = parseDate(s);
-  d.setDate(d.getDate() + days);
+function formatDate(d) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+function shiftDate(s, days) {
+  const d = parseDate(s);
+  d.setDate(d.getDate() + days);
+  return formatDate(d);
+}
+
+/** Today on the user's clock. The NHL's own "current date" stays on last night's games well into the morning. */
+function localToday() {
+  return formatDate(new Date());
+}
+
+function msUntilMidnight(now = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
+}
+
 function dateLabel(s) {
-  if (s === state.nhlToday) return "Today";
-  if (s === shiftDate(state.nhlToday, -1)) return "Yesterday";
-  if (s === shiftDate(state.nhlToday, 1)) return "Tomorrow";
+  if (s === state.today) return "Today";
+  if (s === shiftDate(state.today, -1)) return "Yesterday";
+  if (s === shiftDate(state.today, 1)) return "Tomorrow";
   return parseDate(s).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 }
 
@@ -473,15 +487,25 @@ function renderAll() {
     main.append(...sorted.map(gameCard));
   }
   $("dateLabel").textContent = dateLabel(state.date);
-  $("todayBtn").classList.toggle("hidden", state.date === state.nhlToday);
+  $("todayBtn").classList.toggle("hidden", state.date === state.today);
+}
+
+/** Moves "today" on if the date has changed. Anyone viewing today moves with it; anyone on another day stays there. */
+function syncToday() {
+  const today = localToday();
+  if (today === state.today) return;
+  if (!state.date || state.date === state.today) {
+    state.date = today;
+    state.expandedId = null;
+  }
+  state.today = today;
 }
 
 async function refresh() {
   clearTimeout(state.timer);
+  syncToday();
   try {
-    const data = await NhlApi.scores(state.date === state.nhlToday ? null : state.date);
-    if (!state.nhlToday) state.nhlToday = data.currentDate;
-    if (!state.date) state.date = data.currentDate;
+    const data = await NhlApi.scores(state.date);
     state.games = data.games || [];
     renderAll();
     loadRecords(state.date);
@@ -498,20 +522,27 @@ async function refresh() {
       "Couldn't reach the NHL API. ", el("br"), el("span", { class: "muted" }, err.message)));
   }
   scheduleRefresh();
+  scheduleMidnight();
+}
+
+/** Rolls the day over at midnight even if auto-refresh is off. */
+function scheduleMidnight() {
+  clearTimeout(state.midnightTimer);
+  state.midnightTimer = setTimeout(refresh, msUntilMidnight());
 }
 
 /**
  * Records as of the end of the viewed day, so a finished game shows the record
  * *including* that result. For today (and future days) the latest standings are
- * used, refetched whenever another game goes final, so unfinished games show the
- * most up-to-date record available.
+ * used. Either way they're refetched whenever another game goes final, because
+ * last night's late games can still be running after midnight.
  */
 async function loadRecords(date) {
   if (!Settings.get().showRecords) return;
-  const past = date < state.nhlToday;
+  const past = date < state.today;
   const finals = state.games.filter((g) => FINAL_STATES.has(g.gameState)).length;
   const cached = state.records.get(date);
-  if (cached && (past || cached.finals === finals)) return;
+  if (cached && cached.finals === finals) return;
 
   state.records.set(date, { ...cached, finals }); // mark in-flight so we don't fetch twice
   try {
@@ -581,7 +612,7 @@ async function ensurePermission() {
 
 $("prevDay").addEventListener("click", () => state.date && goTo(shiftDate(state.date, -1)));
 $("nextDay").addEventListener("click", () => state.date && goTo(shiftDate(state.date, 1)));
-$("todayBtn").addEventListener("click", () => goTo(state.nhlToday));
+$("todayBtn").addEventListener("click", () => goTo(state.today));
 
 Settings.load()
   .then(ensurePermission)

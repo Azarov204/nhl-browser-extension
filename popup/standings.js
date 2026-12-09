@@ -305,7 +305,7 @@ function renderStandings() {
 
 // ---------- data ----------
 function todaysFinals() {
-  if (!state.nhlToday || state.date !== state.nhlToday) return null;
+  if (!state.today || state.date !== state.today) return null;
   return state.games.filter((g) => FINAL_STATES.has(g.gameState)).length;
 }
 
@@ -333,7 +333,7 @@ async function loadStandings() {
     const data = await NhlApi.standings(current ? null : info.standingsEnd);
     const teams = data.standings || [];
     // Count back from the season's last day, or from today if it's still going.
-    const today = state.nhlToday || new Date().toISOString().slice(0, 10);
+    const today = state.today || localToday();
     await addLosingRuns(teams, info.standingsEnd && info.standingsEnd < today ? info.standingsEnd : today);
     entry.teams = teams;
     entry.fetchedAt = Date.now();

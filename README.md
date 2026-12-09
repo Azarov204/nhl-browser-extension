@@ -224,7 +224,7 @@ All data comes from the NHL's public web API at `api-web.nhle.com`, which needs 
 
 | Used for | Endpoint |
 | --- | --- |
-| Scores | `/v1/score/now`, `/v1/score/{date}` |
+| Scores | `/v1/score/{date}` |
 | Expanded game stats | `/v1/gamecenter/{id}/right-rail` |
 | Goalie lines | `/v1/gamecenter/{id}/boxscore` |
 | Standings and records | `/v1/standings/now`, `/v1/standings/{date}` |

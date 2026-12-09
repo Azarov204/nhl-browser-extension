@@ -68,13 +68,15 @@ async function resetAll() {
   showTab("scores");
   await Settings.reset();
   clearTimeout(state.timer);
+  clearTimeout(state.midnightTimer);
+  setClock("2026-12-02T12:00:00");
   failingPaths.clear();
   state.expandedId = null;
   state.details.clear();
   state.records.clear();
   state.games = [];
   state.date = "2026-12-02";
-  state.nhlToday = "2026-12-02";
+  state.today = "2026-12-02";
   standingsState.entries.clear();
   standingsState.seasonId = null;
   fetchLog.length = 0;
@@ -148,6 +150,82 @@ test(FORMAT, "season labels are shortened, including across a century", () => {
   eq(seasonLabel(19992000), "1999-00");
 });
 
+// ---------- which day is today ----------
+const ROLLOVER = "Day rollover";
+test(ROLLOVER, "the day changes at local midnight, to the second", () => {
+  setClock("2026-12-31T23:59:59");
+  eq(localToday(), "2026-12-31");
+  setClock("2027-01-01T00:00:00");
+  eq(localToday(), "2027-01-01");
+});
+test(ROLLOVER, "time until midnight is measured on the local clock", () => {
+  eq(msUntilMidnight(new Date("2026-12-02T23:59:00")), 60000);
+  eq(msUntilMidnight(new Date("2026-12-02T00:00:00")), 86400000);
+});
+test(ROLLOVER, "today follows the user's clock even when the NHL is still on last night", async () => {
+  const saved = FIX["score/2026-12-02"].currentDate;
+  FIX["score/2026-12-02"].currentDate = "2026-12-01";
+  try {
+    state.today = state.date = null;
+    await refresh();
+    eq([state.today, state.date], ["2026-12-02", "2026-12-02"]);
+    eq(text($("dateLabel")), "Today");
+    ok(fetchLog.includes("score/2026-12-02"), "asks for the local day");
+    ok(!fetchLog.includes("score/now"), "doesn't ask the NHL what day it is");
+  } finally {
+    FIX["score/2026-12-02"].currentDate = saved;
+  }
+});
+test(ROLLOVER, "someone viewing today moves to the new day after midnight", async () => {
+  state.today = state.date = "2026-12-01";
+  state.expandedId = GAME_ID;
+  setClock("2026-12-02T00:00:05");
+  await refresh();
+  eq(state.date, "2026-12-02");
+  eq(state.expandedId, null, "the open game belonged to the old day");
+  eq(text($("dateLabel")), "Today");
+  eq(dateLabel("2026-12-01"), "Yesterday");
+  ok($("todayBtn").classList.contains("hidden"), "already on today");
+  ok(document.querySelector(`#games .game[data-id="${GAME_ID}"]`), "shows the new day's games");
+});
+test(ROLLOVER, "someone viewing another day stays there and its label updates", async () => {
+  state.today = "2026-12-01";
+  state.date = "2026-12-02";
+  setClock("2026-12-03T00:00:05");
+  await refresh();
+  eq(state.today, "2026-12-03");
+  eq(state.date, "2026-12-02");
+  eq(text($("dateLabel")), "Yesterday");
+  ok(!$("todayBtn").classList.contains("hidden"), "offers a way back to today");
+});
+test(ROLLOVER, "a popup left open rolls over at midnight, even with auto-refresh off", async () => {
+  await Settings.save({ refreshSeconds: 0 });
+  state.today = state.date = "2026-12-01";
+  setClock("2026-12-01T23:59:00");
+  let fire;
+  let delay;
+  window.setTimeout = (fn, ms) => { fire = fn; delay = ms; return 0; };
+  try { scheduleMidnight(); } finally { window.setTimeout = originalSetTimeout; }
+  ok(delay > 59000 && delay <= 60000, `fires at midnight, not after ${delay}ms`);
+  setClock("2026-12-02T00:00:00");
+  await fire();
+  eq(state.date, "2026-12-02");
+  eq(text($("dateLabel")), "Today");
+});
+test(ROLLOVER, "records for last night keep updating while a late game finishes", async () => {
+  state.today = "2026-12-07";
+  const calls = () => fetchLog.filter((p) => p === "standings/2026-12-02").length;
+  state.games = [liveGame()];
+  await loadRecords("2026-12-02");
+  await loadRecords("2026-12-02");
+  eq(calls(), 1, "no refetch while nothing changed");
+  state.games = [realGame()];
+  await loadRecords("2026-12-02");
+  eq(calls(), 2, "refetch when the late game ends");
+  await loadRecords("2026-12-02");
+  eq(calls(), 2, "then stays put");
+});
+
 // ---------- compact game box ----------
 const BOX = "Compact game box";
 test(BOX, "only the home team gets the house icon", () => {
@@ -193,7 +271,7 @@ test(BOX, "favourite teams are starred and highlighted", async () => {
 // ---------- team records ----------
 const RECORDS = "Team records";
 test(RECORDS, "a past day's record includes that day's result", async () => {
-  state.nhlToday = "2026-12-07";
+  state.today = "2026-12-07";
   state.games = [realGame()];
   await loadRecords("2026-12-02");
   ok(fetchLog.includes("standings/2026-12-02"), "uses that day's standings");
