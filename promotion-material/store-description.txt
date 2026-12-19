@@ -1,0 +1,39 @@
+**Live NHL scores, hockey stats, box scores, schedules and standings — right from your browser toolbar.**
+
+PuckPulse is a free, open-source NHL scoreboard extension for Chrome and Firefox. Follow live hockey games, check detailed NHL game stats, track your favourite teams and explore historical league standings without leaving your browser.
+
+**LIVE NHL SCORES & GAME STATS**
+- Real-time NHL scores, game periods, time remaining and team records.
+- Detailed box scores with goals, shots, goalie stats and scoring summaries.
+- Team statistics including power plays, faceoffs, hits, penalties and blocked shots.
+- Upcoming NHL schedules with puck drop times, arenas and TV channels.
+- Browse previous and upcoming games by date.
+
+**NHL STANDINGS & HISTORY**
+- Live NHL standings with Wildcard, Division, Conference and League views.
+- Track playoff races, wildcard spots and team records.
+- Explore historical NHL standings dating back to the 1917–18 season.
+
+**CUSTOMIZE YOUR HOCKEY EXPERIENCE**
+- Pin your favourite NHL teams to the top of the scoreboard.
+- Choose light mode, dark mode or your system theme.
+- Hide scores with spoiler mode until you're ready to see the results.
+- Customize team names, game sorting and live score refresh intervals.
+
+**100% FREE, PRIVATE & OPEN SOURCE**
+
+PuckPulse is completely free, with no ads, accounts or tracking. No personal data is collected.
+
+The project is open source and available on GitHub. Explore the code, contribute or follow development:
+
+https://github.com/Azarov204/nhl-browser-extension
+
+**BUG REPORTS & FEATURE REQUESTS**
+
+Found a bug or have an idea for a new feature? Leave a comment in the extension's Support Hub. I read the feedback and will look into bug reports and feature suggestions.
+
+**DISCLAIMER**
+
+PuckPulse uses the NHL's public web API, which is unofficial and may change without notice.
+
+This is an independent fan-made project and is not affiliated with or endorsed by the National Hockey League. NHL and team names and logos are trademarks of their respective owners.
