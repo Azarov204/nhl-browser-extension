@@ -2,6 +2,10 @@
 
 A browser extension for following the NHL from your toolbar: live scores, box scores and league standings in a small popup. It works in Firefox and Chrome, is free and open source, needs no account or API key, and collects no data.
 
+Chrome: https://chromewebstore.google.com/detail/puckpulse-live-hockey-sco/mjammjijbdpbonldcacghmkcpjbifokf?authuser=0&hl=en
+
+Firefox: https://addons.mozilla.org/en-CA/firefox/addon/puckpulse-live-nhl-scores/
+
 <!-- Add a screenshot here once you have one:
 ![Scores and standings in the popup](docs/screenshot.png)
 -->
